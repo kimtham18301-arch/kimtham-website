@@ -997,8 +997,8 @@ observeReveal();
         if (siteHeader) siteHeader.classList.toggle("scrolled", y > 18);
         if (progressBar) {
             const docH = document.documentElement.scrollHeight - window.innerHeight;
-            const pct = docH > 0 ? Math.min(100, (y / docH) * 100) : 0;
-            progressBar.style.width = `${pct}%`;
+            const ratio = docH > 0 ? Math.min(1, Math.max(0, y / docH)) : 0;
+            progressBar.style.transform = `scaleX(${ratio})`;
         }
         scrollTick = false;
     }
@@ -1010,17 +1010,7 @@ observeReveal();
     }, { passive: true });
     updateScrollUI();
 
-    /* 5. Cursor-tracking Liquid-Glass Spotlight Sheen */
-    const sheenSelector = ".bento-card, .framework-card, .metric-box, .project-card";
-    document.addEventListener("pointermove", e => {
-        const card = e.target.closest(sheenSelector);
-        if (!card) return;
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-        card.style.setProperty("--my", `${e.clientY - rect.top}px`);
-    }, { passive: true });
-
-    /* 6. Live Ho Chi Minh City Clock */
+    /* 5. Live Ho Chi Minh City Clock (updates every 30s — zero 1Hz repaint overhead) */
     const clockEl = document.getElementById("liveClockHCM");
     if (clockEl) {
         function tickClock() {
@@ -1030,7 +1020,6 @@ observeReveal();
                     timeZone: "Asia/Ho_Chi_Minh",
                     hour: "2-digit",
                     minute: "2-digit",
-                    second: "2-digit",
                     hour12: false
                 }).format(now);
                 clockEl.textContent = `TP.HCM • ${timeStr} (GMT+7)`;
@@ -1039,7 +1028,7 @@ observeReveal();
             }
         }
         tickClock();
-        setInterval(tickClock, 1000);
+        setInterval(tickClock, 30000);
     }
 
     /* 7. Smooth Count-Up Animation for Metrics */
