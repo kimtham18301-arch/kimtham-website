@@ -903,3 +903,428 @@ observeReveal();
         trackEvent("scroll-top");
     });
 })();
+
+/* ==========================================================================
+   EDITORIAL BENTO POLISH 2026 — INTERACTIVE ENGINE
+   ========================================================================== */
+(function initEditorialPolish() {
+    const THEME_KEY = "kt-theme";
+
+    /* 1. Toast notification */
+    let toastEl = null;
+    let toastTimer = null;
+    function showToast(message) {
+        if (!toastEl) {
+            toastEl = document.createElement("div");
+            toastEl.className = "kt-toast";
+            toastEl.setAttribute("role", "status");
+            toastEl.setAttribute("aria-live", "polite");
+            document.body.appendChild(toastEl);
+        }
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+    window.showKtToast = showToast;
+
+    /* 2. Noir Rose Dark Mode */
+    function getTheme() {
+        return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+    }
+    function applyTheme(theme) {
+        if (theme === "dark") {
+            document.documentElement.setAttribute("data-theme", "dark");
+        } else {
+            document.documentElement.removeAttribute("data-theme");
+        }
+        localStorage.setItem(THEME_KEY, theme);
+        const btn = document.getElementById("ktThemeToggle");
+        if (btn) {
+            btn.textContent = theme === "dark" ? "☀️" : "🌙";
+            btn.setAttribute("aria-label", theme === "dark" ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối Noir Rose");
+            btn.title = theme === "dark" ? "Giao diện Sáng" : "Giao diện Tối (Noir Rose)";
+        }
+    }
+    applyTheme(getTheme());
+
+    /* 3. Navbar Utility Buttons (⌘K + Theme Toggle) */
+    const navbar = document.querySelector(".navbar");
+    if (navbar && !document.querySelector(".nav-tools")) {
+        const tools = document.createElement("div");
+        tools.className = "nav-tools";
+
+        const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+        const cmdBtn = document.createElement("button");
+        cmdBtn.type = "button";
+        cmdBtn.className = "nav-cmdk-btn";
+        cmdBtn.id = "ktCmdkTrigger";
+        cmdBtn.setAttribute("aria-label", "Mở tìm kiếm nhanh (Ctrl+K)");
+        cmdBtn.innerHTML = `<span aria-hidden="true">🔍</span><span class="cmdk-label">Tìm nhanh</span><kbd>${isMac ? "⌘K" : "Ctrl K"}</kbd>`;
+
+        const themeBtn = document.createElement("button");
+        themeBtn.type = "button";
+        themeBtn.className = "nav-theme-btn";
+        themeBtn.id = "ktThemeToggle";
+        themeBtn.textContent = getTheme() === "dark" ? "☀️" : "🌙";
+        themeBtn.setAttribute("aria-label", "Đổi giao diện Sáng / Tối");
+        themeBtn.title = getTheme() === "dark" ? "Giao diện Sáng" : "Giao diện Tối (Noir Rose)";
+
+        tools.appendChild(cmdBtn);
+        tools.appendChild(themeBtn);
+        navbar.appendChild(tools);
+
+        themeBtn.addEventListener("click", () => {
+            const next = getTheme() === "dark" ? "light" : "dark";
+            applyTheme(next);
+            showToast(next === "dark" ? "🌙 Đã bật giao diện Noir Rose" : "☀️ Đã bật giao diện Sáng Pink Gu");
+            trackEvent("theme-toggle", { theme: next });
+        });
+    }
+
+    /* 4. Global Scroll Progress & Floating Header State */
+    const siteHeader = document.querySelector(".site-header");
+    let progressBar = null;
+    if (!document.querySelector(".reading-progress")) {
+        progressBar = document.createElement("div");
+        progressBar.className = "site-scroll-progress";
+        progressBar.setAttribute("aria-hidden", "true");
+        document.body.appendChild(progressBar);
+    }
+    let scrollTick = false;
+    function updateScrollUI() {
+        const y = window.scrollY;
+        if (siteHeader) siteHeader.classList.toggle("scrolled", y > 18);
+        if (progressBar) {
+            const docH = document.documentElement.scrollHeight - window.innerHeight;
+            const pct = docH > 0 ? Math.min(100, (y / docH) * 100) : 0;
+            progressBar.style.width = `${pct}%`;
+        }
+        scrollTick = false;
+    }
+    window.addEventListener("scroll", () => {
+        if (!scrollTick) {
+            requestAnimationFrame(updateScrollUI);
+            scrollTick = true;
+        }
+    }, { passive: true });
+    updateScrollUI();
+
+    /* 5. Cursor-tracking Liquid-Glass Spotlight Sheen */
+    const sheenSelector = ".bento-card, .framework-card, .metric-box, .project-card";
+    document.addEventListener("pointermove", e => {
+        const card = e.target.closest(sheenSelector);
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    }, { passive: true });
+
+    /* 6. Live Ho Chi Minh City Clock */
+    const clockEl = document.getElementById("liveClockHCM");
+    if (clockEl) {
+        function tickClock() {
+            try {
+                const now = new Date();
+                const timeStr = new Intl.DateTimeFormat("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: false
+                }).format(now);
+                clockEl.textContent = `TP.HCM • ${timeStr} (GMT+7)`;
+            } catch {
+                clockEl.textContent = "TP.HCM • GMT+7";
+            }
+        }
+        tickClock();
+        setInterval(tickClock, 1000);
+    }
+
+    /* 7. Smooth Count-Up Animation for Metrics */
+    const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const metricEls = document.querySelectorAll(".metric-number");
+    if (metricEls.length && !prefersReduced && "IntersectionObserver" in window) {
+        const metricObs = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                const el = entry.target;
+                metricObs.unobserve(el);
+                const firstNode = el.firstChild;
+                if (!firstNode || firstNode.nodeType !== Node.TEXT_NODE) return;
+                const rawText = firstNode.textContent.trim();
+                const match = rawText.match(/^(\d+(?:\.\d+)?)(.*)$/);
+                if (!match) return;
+                const targetVal = parseFloat(match[1]);
+                const suffix = match[2] || "";
+                const decimals = match[1].includes(".") ? match[1].split(".")[1].length : 0;
+                const duration = 900;
+                const start = performance.now();
+                function step(now) {
+                    const p = Math.min(1, (now - start) / duration);
+                    const eased = 1 - Math.pow(1 - p, 3);
+                    const cur = (targetVal * eased).toFixed(decimals);
+                    firstNode.textContent = `${cur}${suffix}`;
+                    if (p < 1) requestAnimationFrame(step);
+                    else firstNode.textContent = rawText;
+                }
+                requestAnimationFrame(step);
+            });
+        }, { threshold: 0.35 });
+        metricEls.forEach(el => metricObs.observe(el));
+    }
+
+    /* 8. ⌘K Command Palette */
+    let cmdkBackdrop = null;
+    let cmdkItems = [];
+    let selectedIndex = 0;
+
+    function buildCommandItems() {
+        const items = [
+            { group: "Điều hướng nhanh", icon: "🏠", title: "Trang chủ", sub: "Tổng quan hồ sơ & hệ sinh thái Kim Thắm", badge: "Trang", action: () => location.href = "index.html" },
+            { group: "Điều hướng nhanh", icon: "🚀", title: "10 Dự án thực chiến", sub: "AI Chatbot, Web App, Lark Base, TikTok SEO", badge: "Nổi bật", action: () => location.href = "projects.html" },
+            { group: "Điều hướng nhanh", icon: "📊", title: "Portfolio Slide Deck", sub: "Case study & KPIs chi tiết cho Nhà tuyển dụng", badge: "Trang", action: () => location.href = "portfolio.html" },
+            { group: "Điều hướng nhanh", icon: "✨", title: "Về mình (Hành trình & Tư duy)", sub: "Cử nhân Digital Marketing ĐH Văn Lang • AI-First", badge: "Trang", action: () => location.href = "about.html" },
+            { group: "Điều hướng nhanh", icon: "✍️", title: "Blog Marketing & Góc nhìn", sub: "AIDA, Customer Insight, STP, 4P & Yoga", badge: "Trang", action: () => location.href = "blog.html" },
+            { group: "Điều hướng nhanh", icon: "🌸", title: "Scent Store – Nghệ thuật mùi hương", sub: "Nước hoa & phong cách sống tinh tế", badge: "Trang", action: () => location.href = "store.html" },
+            { group: "Điều hướng nhanh", icon: "💼", title: "Liên hệ phỏng vấn / Hợp tác", sub: "Gửi lời nhắn trực tiếp hoặc đặt lịch trao đổi", badge: "CTA", action: () => location.href = "contact.html?intent=hiring" }
+        ];
+
+        // Dynamic projects if projects-data.js is loaded
+        if (Array.isArray(window.KIMTHAM_PROJECTS)) {
+            window.KIMTHAM_PROJECTS.slice(0, 6).forEach(proj => {
+                items.push({
+                    group: "Dự án tiêu biểu",
+                    icon: "⚡",
+                    title: proj.title || "Dự án",
+                    sub: proj.tagline || proj.role || "",
+                    badge: proj.categoryLabel || "Dự án",
+                    action: () => {
+                        if (page === "projects" && typeof window.openProjectModal === "function") {
+                            window.openProjectModal(proj.id);
+                        } else {
+                            location.href = `projects.html?project=${encodeURIComponent(proj.id || "")}`;
+                        }
+                    }
+                });
+            });
+        }
+
+        // Blog posts
+        if (Array.isArray(blogPosts)) {
+            blogPosts.slice(0, 4).forEach(post => {
+                items.push({
+                    group: "Bài viết Blog",
+                    icon: "📝",
+                    title: post.title,
+                    sub: post.excerpt,
+                    badge: post.readTime || "Blog",
+                    action: () => location.href = `blog-post.html?slug=${encodeURIComponent(post.slug)}`
+                });
+            });
+        }
+
+        // Quick actions
+        items.push(
+            {
+                group: "Thao tác nhanh",
+                icon: "📧",
+                title: "Sao chép Email: kimtham18301@gmail.com",
+                sub: "Copy nhanh để gửi lời mời phỏng vấn",
+                badge: "Copy",
+                action: () => copyQuickText("kimtham18301@gmail.com", "📋 Đã sao chép email: kimtham18301@gmail.com")
+            },
+            {
+                group: "Thao tác nhanh",
+                icon: "📞",
+                title: "Sao chép SĐT / Zalo: 0972 295 710",
+                sub: "Kết nối trực tiếp qua điện thoại hoặc Zalo",
+                badge: "Copy",
+                action: () => copyQuickText("0972295710", "📋 Đã sao chép SĐT: 0972 295 710")
+            },
+            {
+                group: "Thao tác nhanh",
+                icon: getTheme() === "dark" ? "☀️" : "🌙",
+                title: getTheme() === "dark" ? "Chuyển sang giao diện Sáng (Pink Gu)" : "Chuyển sang giao diện Tối (Noir Rose)",
+                sub: "Tùy chỉnh chế độ hiển thị theo sở thích",
+                badge: "Theme",
+                action: () => {
+                    const next = getTheme() === "dark" ? "light" : "dark";
+                    applyTheme(next);
+                    showToast(next === "dark" ? "🌙 Đã bật giao diện Noir Rose" : "☀️ Đã bật giao diện Sáng Pink Gu");
+                }
+            },
+            {
+                group: "Thao tác nhanh",
+                icon: "🐙",
+                title: "Mở GitHub của Kim Thắm",
+                sub: "github.com/kimtham18301-arch",
+                badge: "↗",
+                action: () => window.open("https://github.com/kimtham18301-arch", "_blank", "noopener")
+            }
+        );
+
+        return items;
+    }
+
+    function copyQuickText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => showToast(text));
+        } else {
+            showToast(text);
+        }
+    }
+
+    function closeCmdk() {
+        if (cmdkBackdrop) {
+            cmdkBackdrop.remove();
+            cmdkBackdrop = null;
+            document.body.style.overflow = "";
+        }
+    }
+
+    function openCmdk() {
+        if (cmdkBackdrop) return;
+        const allItems = buildCommandItems();
+        selectedIndex = 0;
+
+        cmdkBackdrop = document.createElement("div");
+        cmdkBackdrop.className = "cmdk-backdrop";
+        cmdkBackdrop.innerHTML = `
+            <div class="cmdk-dialog" role="dialog" aria-modal="true" aria-label="Tìm kiếm nhanh">
+                <div class="cmdk-search-row">
+                    <span class="cmdk-search-icon" aria-hidden="true">🔍</span>
+                    <input type="text" class="cmdk-input" id="ktCmdkInput" placeholder="Tìm trang, dự án, bài viết, hoặc gõ 'email', 'dark'..." autocomplete="off">
+                    <button type="button" class="cmdk-esc" id="ktCmdkEsc">ESC</button>
+                </div>
+                <div class="cmdk-list" id="ktCmdkList"></div>
+                <div class="cmdk-footer">
+                    <span>↑↓ Di chuyển • Enter để chọn</span>
+                    <span>Kim Thắm • Pink Gu</span>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(cmdkBackdrop);
+        document.body.style.overflow = "hidden";
+
+        const input = cmdkBackdrop.querySelector("#ktCmdkInput");
+        const listEl = cmdkBackdrop.querySelector("#ktCmdkList");
+        const escBtn = cmdkBackdrop.querySelector("#ktCmdkEsc");
+
+        function renderList(query = "") {
+            const q = query.trim().toLowerCase();
+            cmdkItems = q
+                ? allItems.filter(it => `${it.title} ${it.sub} ${it.group} ${it.badge}`.toLowerCase().includes(q))
+                : allItems;
+            if (selectedIndex >= cmdkItems.length) selectedIndex = 0;
+
+            if (!cmdkItems.length) {
+                listEl.innerHTML = `<div style="padding:28px 14px;text-align:center;color:var(--muted);font-size:.88rem;">Không tìm thấy kết quả phù hợp với "${esc(query)}"</div>`;
+                return;
+            }
+
+            let html = "";
+            let lastGroup = "";
+            cmdkItems.forEach((it, idx) => {
+                if (it.group !== lastGroup) {
+                    html += `<div class="cmdk-group-label">${esc(it.group)}</div>`;
+                    lastGroup = it.group;
+                }
+                html += `
+                    <button type="button" class="cmdk-item${idx === selectedIndex ? " is-selected" : ""}" data-cmdk-idx="${idx}">
+                        <span class="cmdk-item-left">
+                            <span class="cmdk-item-icon">${it.icon}</span>
+                            <span style="min-width:0;">
+                                <span class="cmdk-item-title">${esc(it.title)}</span>
+                                <span class="cmdk-item-sub">${esc(it.sub)}</span>
+                            </span>
+                        </span>
+                        <span class="cmdk-item-badge">${esc(it.badge)}</span>
+                    </button>
+                `;
+            });
+            listEl.innerHTML = html;
+        }
+
+        function runItem(idx) {
+            const item = cmdkItems[idx];
+            if (!item) return;
+            closeCmdk();
+            item.action();
+        }
+
+        renderList();
+        input.focus();
+
+        input.addEventListener("input", () => {
+            selectedIndex = 0;
+            renderList(input.value);
+        });
+
+        input.addEventListener("keydown", e => {
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                if (cmdkItems.length) {
+                    selectedIndex = (selectedIndex + 1) % cmdkItems.length;
+                    renderList(input.value);
+                    listEl.querySelector(".cmdk-item.is-selected")?.scrollIntoView({ block: "nearest" });
+                }
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                if (cmdkItems.length) {
+                    selectedIndex = (selectedIndex - 1 + cmdkItems.length) % cmdkItems.length;
+                    renderList(input.value);
+                    listEl.querySelector(".cmdk-item.is-selected")?.scrollIntoView({ block: "nearest" });
+                }
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                runItem(selectedIndex);
+            }
+        });
+
+        listEl.addEventListener("click", e => {
+            const btn = e.target.closest("[data-cmdk-idx]");
+            if (btn) runItem(Number(btn.dataset.cmdkIdx));
+        });
+
+        escBtn.addEventListener("click", closeCmdk);
+        cmdkBackdrop.addEventListener("click", e => {
+            if (e.target === cmdkBackdrop) closeCmdk();
+        });
+    }
+
+    document.addEventListener("click", e => {
+        if (e.target.closest("#ktCmdkTrigger") || e.target.closest("[data-open-cmdk]")) {
+            openCmdk();
+        }
+    });
+
+    document.addEventListener("keydown", e => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            if (cmdkBackdrop) closeCmdk();
+            else openCmdk();
+        } else if (e.key === "Escape" && cmdkBackdrop) {
+            closeCmdk();
+        }
+    });
+
+    /* 9. Mobile Floating Dock (App-style quick nav) */
+    if (!document.querySelector(".mobile-dock")) {
+        const dock = document.createElement("nav");
+        dock.className = "mobile-dock";
+        dock.setAttribute("aria-label", "Điều hướng nhanh trên di động");
+        const dockLinks = [
+            { href: "index.html", key: "home", icon: "🏠", label: "Trang chủ" },
+            { href: "projects.html", key: "projects", icon: "🚀", label: "Dự án" },
+            { href: "portfolio.html", key: "portfolio", icon: "📊", label: "Portfolio" },
+            { href: "contact.html?intent=hiring", key: "contact", icon: "💼", label: "Liên hệ" }
+        ];
+        dock.innerHTML = dockLinks.map(item =>
+            `<a href="${item.href}" class="${page === item.key ? "active" : ""}"><span>${item.icon}</span><span>${item.label}</span></a>`
+        ).join("") + `<button type="button" data-open-cmdk aria-label="Tìm nhanh"><span>🔍</span><span>Tìm</span></button>`;
+        document.body.appendChild(dock);
+    }
+})();
+

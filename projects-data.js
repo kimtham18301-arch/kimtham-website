@@ -402,7 +402,15 @@
         document.addEventListener("keydown", e => {
             if (e.key === "Escape") closeModal();
         });
+
+        window.openProjectModal = openModal;
+        const urlProject = new URLSearchParams(location.search).get("project");
+        if (urlProject) {
+            setTimeout(() => openModal(urlProject), 120);
+        }
     }
+
+    window.KIMTHAM_PROJECTS = PROJECTS_DATA;
 
     function initHomeFeaturedProjects() {
         const homeGrid = document.getElementById("homeFeaturedProjects");
